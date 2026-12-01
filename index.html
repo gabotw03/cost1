@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工程收支表</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style id="css">
+/*
+VOICE: 清楚、可靠的帳務工具，像會計師交給業主的對帳單
+IDEA: 一張廠商對帳簿：每一列一個工項，報價、最終請款、已付、未付
+PICTURE: 帳表本身，頂部是關鍵數字，黃色色塊只標還欠廠商多少
+COLOUR and TYPE: 白底、墨色 #101418、暖黃 #ffd84a、石板灰；Manrope 數字 + Noto Sans TC
+LAYOUT: 案件切換列 → 摘要數字 → 收支表 → 備份工具
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6672,#9aa5b1);--line:light-dark(#e3e7eb,#263039);--soft:light-dark(#f4f6f8,#171e25);--y:#ffd84a;--yink:#101418;--red:light-dark(#c0362c,#ff7a6e);--grn:light-dark(#1f7a4d,#5fd39a);--bar:light-dark(#101418,#eef1f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Manrope",system-ui,sans-serif;overflow-x:clip}
+.num,.k b{font-family:Manrope,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.sub{color:var(--mute);font-size:14px;margin-top:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{width:100%;min-height:120px;font-size:13px;font-family:ui-monospace,monospace}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+button.pri{background:var(--ink);color:var(--bg)}
+button.ghost{border-color:var(--line)}
+button.danger{border-color:var(--red);color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:20px 0}
+.k{background:var(--bg);padding:14px 16px}
+.k span{display:block;font-size:13px;color:var(--mute)}
+.k b{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:800;white-space:nowrap}
+.k small{font-size:13px;color:var(--mute)}
+.k.hl{background:var(--y);color:var(--yink)}.k.hl span,.k.hl small{color:#3a3f45}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--bar)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tools input{flex:1 1 220px;max-width:340px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:10px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th.r,td.r{text-align:right}
+td.r{white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+.lst{font-size:13px;color:var(--mute);line-height:1.5;margin-top:2px}
+.owe{color:var(--red)}.done{color:var(--grn)}
+.diff{display:block;font-size:13px}.up{color:var(--red)}.down{color:var(--grn)}
+th small{font-size:12px}
+.note{font-size:14px;color:var(--mute);max-width:220px}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.status{font-size:13px;color:var(--mute)}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#10141899}
+.dh{padding:18px 20px;border-bottom:1px solid var(--line);font-weight:700;font-size:18px}
+.db{padding:16px 20px;display:grid;gap:12px;max-height:70vh;overflow:auto}
+.df{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;display:grid;gap:8px}
+legend{font-size:13px;color:var(--mute);padding:0 4px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px}
+.pl button{padding:0}
+.bl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr) 44px;gap:8px;padding-bottom:10px;border-bottom:1px dashed var(--line)}.bl button{padding:0}.bl label{font-size:12px}.bl .w2{grid-column:span 2}
+.bl .dt{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.wait{color:var(--red)}
+.pctw{position:relative}.pctw input{width:100%;padding-right:22px}.pctw span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px}
+@media(max-width:600px){.bl{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.bl>input:first-child{grid-column:1/-1}}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center}
+.sample{font-size:13px;color:var(--mute);margin-top:8px}
+@media(max-width:600px){.g2{grid-template-columns:1fr}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--ink)}.stack tfoot td{border:0}.note{max-width:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div><h1 id="title">工程收支表</h1><div class="sub" id="sub"></div></div>
+    <div class="ctl">
+      <select id="caseSel" aria-label="選擇案件"></select>
+      <button class="ghost" id="btnRen">改名</button>
+      <button class="ghost" id="btnNewCase">＋ 新增案件</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜尋工項、廠商、備註">
+    <div class="ctl"><button class="ghost" id="btnCopy">複製到 Excel</button><button class="pri" id="btnAdd">＋ 新增工項</button></div>
+  </div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>項目工程</th><th>施工廠商</th><th class="r">最初報價</th><th class="r">請款金額</th><th class="r">廠商請款<br><small>請款日 → 付款日</small></th><th class="r">已付款金額</th><th class="r">剩餘款項</th><th>備註</th></tr></thead>
+    <tbody id="tb"></tbody><tfoot id="tf"></tfoot>
+  </table></div>
+  <div class="sample" id="sampleNote"></div>
+  <div class="status" id="status"></div>
+  <details><summary>備份 / 還原資料</summary>
+    <p class="sub">剩餘款項以「請款金額」計算；未定時，先以「最初報價」計算。<br>複製下方內容存檔即為備份；貼上備份內容後按「還原」可覆蓋目前所有案件。</p>
+    <textarea id="bk"></textarea>
+    <div class="ctl" style="margin-top:8px"><button class="ghost" id="btnBkCopy">複製備份</button><button class="ghost" id="btnBkLoad">還原</button><button class="danger" id="btnDelCase">刪除此案件</button></div>
+  </details>
+</div></div>
+<dialog id="dlg"><form id="frm" method="dialog">
+  <div class="dh" id="dlgT">編輯工項</div>
+  <div class="db">
+    <div class="g2"><label>項目工程<input id="f_item" required></label><label>施工廠商<input id="f_vendor"></label></div>
+    <div class="g2"><label>最初報價<input id="f_quote" type="number" inputmode="numeric" min="0" step="1"></label><label>請款金額（未定可留空）<input id="f_actual" type="number" inputmode="numeric" min="0" step="1"></label></div>
+    <fieldset><legend>廠商請款（% 依請款金額計算；付款日期留空 = 待付款）</legend><div id="f_bills"></div><button type="button" class="ghost" id="addBill">＋ 新增請款</button></fieldset>
+    <label>備註<input id="f_note"></label>
+  </div>
+  <div class="df"><button type="button" class="danger" id="btnDel">刪除</button><div class="ctl"><button type="button" class="ghost" id="btnCancel">取消</button><button type="submit" class="pri">儲存</button></div></div>
+</form></dialog>
+<dialog id="dlg2"><form id="frm2" method="dialog">
+  <div class="dh" id="dlg2T">案件名稱</div>
+  <div class="db"><label>案件名稱（例：新北章宅）<input id="f_case" required></label></div>
+  <div class="df"><span></span><div class="ctl"><button type="button" class="ghost" id="btnCancel2">取消</button><button type="submit" class="pri">確定</button></div></div>
+</form></dialog>
+</div>
+<script id="main">
+{
+const $=id=>document.getElementById(id);
+const FIREBASE_CONFIG={apiKey:"AIzaSyCo0UXrO8WXen4vnw4nevhRpExewh1_Z2Y",authDomain:"gabo-case-board.firebaseapp.com",projectId:"gabo-case-board",storageBucket:"gabo-case-board.firebasestorage.app",messagingSenderId:"260137172326",appId:"1:260137172326:web:d0c84559017aa2edb55ca7"};
+const KEY='gabo-ledger-local',UKEY='gabo-ledger-ui';
+let S={cases:[],savedAt:0},ref=null,fbOn=false;
+function migrate(){S.cases=S.cases||[];
+for(const c of S.cases||[])for(const r of c.rows||[]){if(!r.bills)r.bills=[];if(r.pays&&r.pays.length){for(const x of r.pays)r.bills.push({s:'',a:x.a,d:x.d,pd:x.d});}r.bills.sort((a,b)=>(a.d||'').localeCompare(b.d||''));delete r.pays;delete r.recv}
+}
+migrate();
+try{S.cur=JSON.parse(localStorage.getItem(UKEY)||'{}').cur||null}catch(e){}
+let editing=null,caseMode=null,delArm=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>Math.round(Number(v)||0);
+const fm=v=>n(v).toLocaleString('zh-TW');
+const sum=a=>(a||[]).reduce((t,x)=>t+n(x.a),0);
+const md=d=>{if(!d)return'';const p=d.split('-');return p.length===3?(+p[1])+'/'+(+p[2]):esc(d)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const cur=()=>S.cases.find(c=>c.id===S.cur)||S.cases[0];
+const status=t=>$('status').textContent=t;
+
+function render(){
+  const c=cur();
+  $('caseSel').innerHTML=S.cases.map(x=>`<option value="${esc(x.id)}"${x.id===c?.id?' selected':''}>${esc(x.name)}</option>`).join('');
+  if(!c){$('title').textContent='工程收支表';$('tb').innerHTML='<tr><td colspan="8" class="empty">尚無案件，請按「新增案件」</td></tr>';$('tf').innerHTML='';$('kpis').innerHTML='';return}
+  $('title').textContent=c.name+' 工程收支表';
+  const R=c.rows, T={q:0,a:0,f:0,p:0,b:0,w:0};
+  const fin=r=>n(r.actual)||n(r.quote);
+  const paid=r=>(r.bills||[]).filter(x=>x.pd).reduce((t,x)=>t+n(x.a),0);
+  R.forEach(r=>{const b=sum(r.bills),p=paid(r);T.q+=n(r.quote);T.a+=n(r.actual);T.f+=fin(r);T.p+=p;T.b+=b;T.w+=b-p});
+  const dv=T.f-T.q;
+  $('sub').textContent=`${R.length} 個工項・更新於 ${S.savedAt?new Date(S.savedAt).toLocaleString('zh-TW',{hour12:false}):'—'}`;
+  const pct=(a,b)=>b?Math.min(100,Math.round(a/b*100)):0;
+  $('kpis').innerHTML=[
+    ['最初報價總額',fm(T.q),'廠商最初報價'],
+    ['請款金額總額',fm(T.f),dv?`比報價${dv>0?'追加':'減少'} ${fm(Math.abs(dv))}`:'與報價相同'],
+    ['已請款',fm(T.b),!T.b?'尚無請款':T.w?`待付款 ${fm(T.w)}`:'請款皆已付清','',pct(T.b,T.f)],
+    ['已付廠商',fm(T.p),`已付 ${pct(T.p,T.f)}%`,'',pct(T.p,T.f)],
+    ['剩餘未付',fm(T.f-T.p),'請款金額 − 已付','hl']
+  ].map(([l,v,s,cl,b])=>`<div class="k ${cl||''}"><span>${l}</span><b>${v}</b><small>${s}</small>${b!==undefined?`<div class="bar"><i style="width:${b}%"></i></div>`:''}</div>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const rows=R.filter(r=>!q||[r.item,r.vendor,r.note].join(' ').toLowerCase().includes(q));
+  $('tb').innerHTML=rows.length?rows.map(r=>{
+    const p=paid(r),f=fin(r),left=f-p,A=n(r.actual),d=A?A-n(r.quote):0,b=sum(r.bills),w=b-p;
+    const bl=(r.bills||[]).map(x=>`${x.s?esc(x.s)+' ':''}${A?Math.round(n(x.a)/A*1000)/10+'% ':''}${fm(x.a)}・${md(x.d)||'—'} → ${x.pd?md(x.pd):'<span class="wait">待付款</span>'}`).join('<br>');
+    return `<tr data-id="${esc(r.id)}" tabindex="0">
+      <td><b>${esc(r.item)}</b></td><td>${esc(r.vendor)}</td>
+      <td class="r num">${fm(r.quote)}</td><td class="r"><span class="num">${A?fm(A):'<span class="lst">未定</span>'}</span>${d?`<span class="diff num ${d>0?'up':'down'}">${d>0?'追加 +':'減 −'}${fm(Math.abs(d))}</span>`:''}</td>
+      <td class="r"><span class="num">${b?fm(b):'—'}</span>${bl?`<div class="lst">${bl}</div>`:''}</td>
+      <td class="r num">${fm(p)}</td>
+      <td class="r"><span class="num ${left>0?'owe':'done'}">${left>0?fm(left):'結清'}</span>${w>0?`<span class="diff owe">待付款 ${fm(w)}</span>`:''}</td>
+      <td class="note">${esc(r.note)}</td></tr>`}).join(''):`<tr><td colspan="8" class="empty">${q?'找不到符合的工項':'還沒有工項，按「新增工項」開始'}</td></tr>`;
+  $('tf').innerHTML=R.length?`<tr><td>合計</td><td></td><td class="r num" data-l="最初報價">${fm(T.q)}</td><td class="r num" data-l="請款金額">${fm(T.a)}</td><td class="r num" data-l="廠商請款">${fm(T.b)}</td><td class="r num" data-l="已付款金額">${fm(T.p)}</td><td class="r num owe" data-l="剩餘款項">${fm(T.f-T.p)}</td><td></td></tr>`:'';
+  $('bk').value=JSON.stringify({cases:S.cases});
+  labelCells();
+}
+function labelCells(){for(const c of document.querySelectorAll('.stack tbody td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}
+
+const clean=o=>JSON.parse(JSON.stringify(o));
+function save(){
+  S.savedAt=Date.now();
+  render();
+  if(fbOn&&ref){status('儲存中…');ref.set(clean({cases:S.cases,savedAt:S.savedAt})).then(()=>status('已同步')).catch(e=>status('儲存失敗：'+authMsg(e)))}
+  else{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}status('預覽模式：資料只存在這個瀏覽器')}
+}
+const baseAmt=()=>n($('f_actual').value);
+function billLine(x={}){
+  const d=document.createElement('div');d.className='bl';
+  const b=baseAmt(),pc=x.a&&b?Math.round(n(x.a)/b*1000)/10:'';
+  d.innerHTML=`<input placeholder="期別（例：訂金）" value="${esc(x.s||'')}" aria-label="期別"><input type="number" inputmode="numeric" min="0" placeholder="本期金額" value="${x.a!=null?n(x.a):''}" aria-label="本期金額"><div class="pctw"><input type="number" inputmode="decimal" min="0" step="0.1" placeholder="${b?'%':'先填請款金額'}" value="${pc}" aria-label="趴數"><span>%</span></div><button type="button" class="ghost" aria-label="移除">✕</button><div class="dt"><label>請款日期<input type="date" value="${esc(x.d||'')}"></label><label>付款日期（空白＝待付款）<input type="date" value="${esc(x.pd||'')}"></label></div>`;
+  const [s,a,pp]=d.querySelectorAll('input');
+  a.addEventListener('input',()=>{const b=baseAmt();pp.value=b&&a.value?Math.round(n(a.value)/b*1000)/10:''});
+  pp.addEventListener('input',()=>{const b=baseAmt();if(b&&pp.value!=='')a.value=Math.round(b*Number(pp.value)/100)});
+  d.querySelector('button').onclick=()=>d.remove();
+  $('f_bills').appendChild(d);
+}
+function openRow(id){
+  const c=cur();if(!c)return;
+  const r=c.rows.find(x=>x.id===id)||{item:'',vendor:'',quote:'',actual:'',bills:[],note:''};
+  editing=id||null;delArm=false;
+  $('dlgT').textContent=id?'編輯工項':'新增工項';
+  $('btnDel').style.visibility=id?'visible':'hidden';$('btnDel').textContent='刪除';
+  $('f_item').value=r.item;$('f_vendor').value=r.vendor;$('f_quote').value=r.quote===''?'':n(r.quote);$('f_actual').value=r.actual===''?'':n(r.actual);$('f_note').value=r.note||'';
+  $('f_bills').innerHTML='';
+  (r.bills||[]).forEach(x=>billLine(x));
+  $('dlg').showModal();$('f_item').focus();
+}
+
+$('frm').addEventListener('submit',e=>{
+  e.preventDefault();const c=cur();
+  const r={id:editing||uid(),item:$('f_item').value.trim(),vendor:$('f_vendor').value.trim(),quote:n($('f_quote').value),actual:n($('f_actual').value),bills:[...$('f_bills').children].map(d=>{const i=d.querySelectorAll('input');return{s:i[0].value.trim(),a:n(i[1].value),d:i[3].value,pd:i[4].value}}).filter(x=>x.a||x.d||x.s||x.pd).sort((a,b)=>(a.d||'').localeCompare(b.d||'')),note:$('f_note').value.trim()};
+  const i=c.rows.findIndex(x=>x.id===r.id);if(i>=0)c.rows[i]=r;else c.rows.push(r);
+  $('dlg').close();save();
+});
+$('btnDel').onclick=()=>{
+  if(!delArm){delArm=true;$('btnDel').textContent='再按一次確定刪除';return}
+  const c=cur();c.rows=c.rows.filter(x=>x.id!==editing);$('dlg').close();save();
+};
+$('btnCancel').onclick=()=>$('dlg').close();
+$('addBill').onclick=()=>billLine();
+['f_quote','f_actual'].forEach(id=>$(id).addEventListener('input',()=>{const b=baseAmt();for(const d of $('f_bills').children){const i=d.querySelectorAll('input');i[2].placeholder=b?'%':'先填請款金額';if(i[1].value)i[2].value=b?Math.round(n(i[1].value)/b*1000)/10:''}}));
+$('btnAdd').onclick=()=>{if(!cur()){openCase('new');return}openRow(null)};
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
+$('tb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)}});
+$('q').addEventListener('input',render);
+const saveUI=()=>{try{localStorage.setItem(UKEY,JSON.stringify({cur:S.cur}))}catch(e){}};
+$('caseSel').onchange=e=>{S.cur=e.target.value;saveUI();render()};
+
+function openCase(mode){caseMode=mode;$('dlg2T').textContent=mode==='new'?'新增案件':'案件改名';$('f_case').value=mode==='new'?'':(cur()?.name||'');$('dlg2').showModal();$('f_case').focus()}
+$('btnNewCase').onclick=()=>openCase('new');
+$('btnRen').onclick=()=>{if(cur())openCase('ren')};
+$('btnCancel2').onclick=()=>$('dlg2').close();
+$('frm2').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('f_case').value.trim();if(!name)return;
+  if(caseMode==='new'){const id=uid();S.cases.push({id,name,rows:[]});S.cur=id;saveUI()}else cur().name=name;
+  $('dlg2').close();save();
+});
+let delCaseArm=false;
+$('btnDelCase').onclick=()=>{
+  const c=cur();if(!c)return;
+  if(!delCaseArm){delCaseArm=true;$('btnDelCase').textContent=`確定刪除「${c.name}」？`;setTimeout(()=>{delCaseArm=false;$('btnDelCase').textContent='刪除此案件'},4000);return}
+  S.cases=S.cases.filter(x=>x.id!==c.id);S.cur=S.cases[0]?.id||null;delCaseArm=false;$('btnDelCase').textContent='刪除此案件';save();
+};
+
+$('btnCopy').onclick=async()=>{
+  const c=cur();if(!c)return;
+  const pd=r=>(r.bills||[]).filter(x=>x.pd).reduce((t,x)=>t+n(x.a),0);
+  const cl=s=>String(s??'').replace(/[\t\n]/g,' ');
+  const lines=[['項目工程','施工廠商','最初報價','請款金額','廠商請款','請款明細','已付款金額','剩餘款項','待付款','備註'].join('\t')];
+  c.rows.forEach(r=>lines.push([r.item,r.vendor,n(r.quote),n(r.actual)||'',sum(r.bills),(r.bills||[]).map(x=>[x.s,fm(x.a),'請'+(x.d||'—'),x.pd?'付'+x.pd:'待付款'].filter(Boolean).join(' ')).join(' / '),pd(r),(n(r.actual)||n(r.quote))-pd(r),(sum(r.bills)-pd(r))||'',r.note].map(cl).join('\t')));
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('btnCopy').textContent='已複製，可貼到 Excel'}catch(e){$('btnCopy').textContent='複製失敗'}
+  setTimeout(()=>$('btnCopy').textContent='複製到 Excel',2500);
+};
+$('btnBkCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bk').value);$('btnBkCopy').textContent='已複製'}catch(e){$('bk').select()}setTimeout(()=>$('btnBkCopy').textContent='複製備份',2000)};
+$('btnBkLoad').onclick=()=>{
+  try{const d=JSON.parse($('bk').value);if(!Array.isArray(d.cases))throw 0;S={cases:d.cases,savedAt:0};migrate();S.cur=S.cases[0]?.id||null;save();status('已還原備份')}
+  catch(e){status('備份內容格式不正確，無法還原。')}
+};
+
+render();
+function authMsg(e){const c=e&&e.code||"";
+  if(c==="permission-denied")return "沒有權限（資料庫規則尚未加入收支表）。";
+  if(c==="unavailable")return "網路連線失敗。";
+  return c||"請再試一次"}
+function loadScript(u){return new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.appendChild(x)})}
+(async()=>{
+  try{
+    const v='10.12.2';
+    for(const m of ['app','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-${m}-compat.js`);
+    firebase.initializeApp(FIREBASE_CONFIG);
+    ref=firebase.firestore().collection('ledger').doc('main');
+    status('連線中…');
+    ref.onSnapshot(sn=>{
+      const cur=S.cur;S=sn.exists?{cases:sn.data().cases||[],savedAt:sn.data().savedAt||0}:{cases:[],savedAt:0};
+      migrate();S.cur=S.cases.some(c=>c.id===cur)?cur:(S.cases[0]?.id||null);
+      fbOn=true;status('已同步');render();
+    },e=>status('讀取失敗：'+authMsg(e)));
+  }catch(e){
+    try{const L=JSON.parse(localStorage.getItem(KEY)||'null');if(L){S=L;migrate()}}catch(x){}
+    status('無法連線 Firebase，資料暫存在這個瀏覽器');render();
+  }
+})();
+
+}
+</script>
+</body>
+</html>
