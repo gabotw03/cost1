@@ -87,6 +87,7 @@ summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:
     <div class="ctl">
       <select id="caseSel" aria-label="選擇案件"></select>
       <button class="ghost" id="btnRen">改名</button>
+      <button class="danger" id="btnDelCase">刪除案件</button>
       <button class="ghost" id="btnNewCase">＋ 新增案件</button>
     </div>
   </div>
@@ -104,7 +105,7 @@ summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:
   <details><summary>備份 / 還原資料</summary>
     <p class="sub">剩餘款項以「請款金額」計算；未定時，先以「最初報價」計算。<br>複製下方內容存檔即為備份；貼上備份內容後按「還原」可覆蓋目前所有案件。</p>
     <textarea id="bk"></textarea>
-    <div class="ctl" style="margin-top:8px"><button class="ghost" id="btnBkCopy">複製備份</button><button class="ghost" id="btnBkLoad">還原</button><button class="danger" id="btnDelCase">刪除此案件</button></div>
+    <div class="ctl" style="margin-top:8px"><button class="ghost" id="btnBkCopy">複製備份</button><button class="ghost" id="btnBkLoad">還原</button></div>
   </details>
 </div></div>
 <dialog id="dlg"><form id="frm" method="dialog">
@@ -243,8 +244,8 @@ $('frm2').addEventListener('submit',e=>{
 let delCaseArm=false;
 $('btnDelCase').onclick=()=>{
   const c=cur();if(!c)return;
-  if(!delCaseArm){delCaseArm=true;$('btnDelCase').textContent=`確定刪除「${c.name}」？`;setTimeout(()=>{delCaseArm=false;$('btnDelCase').textContent='刪除此案件'},4000);return}
-  S.cases=S.cases.filter(x=>x.id!==c.id);S.cur=S.cases[0]?.id||null;delCaseArm=false;$('btnDelCase').textContent='刪除此案件';save();
+  if(!delCaseArm){delCaseArm=true;$('btnDelCase').textContent=`再按一次刪除「${c.name}」`;setTimeout(()=>{delCaseArm=false;$('btnDelCase').textContent='刪除案件'},4000);return}
+  S.cases=S.cases.filter(x=>x.id!==c.id);S.cur=S.cases[0]?.id||null;delCaseArm=false;$('btnDelCase').textContent='刪除案件';saveUI();save();
 };
 
 $('btnCopy').onclick=async()=>{
